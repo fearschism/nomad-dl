@@ -1,0 +1,59 @@
+[package]
+name = "icnx-egui"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "icnx-egui"
+path = "src-egui/main.rs"
+
+[lib]
+path = "src-egui/lib.rs"
+
+[dependencies]
+# GUI
+egui = "0.28"
+eframe = { version = "0.28", default-features = false, features = [
+    "default_fonts",
+    "glow",
+    "persistence",
+] }
+egui_extras = { version = "0.28", features = ["all_loaders"] }
+egui_code_editor = "0.2"
+
+# Core dependencies (keep from original)
+anyhow = "1.0"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+directories = "5.0"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+env_logger = "0.10"
+
+# Async & networking
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", "time"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+futures = "0.3"
+reqwest = { version = "0.11", default-features = false, features = ["json", "gzip", "brotli", "deflate", "stream", "rustls-tls"] }
+scraper = "0.18"
+ureq = { version = "2.9", features = ["tls", "gzip", "brotli"] }
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+url = { version = "2.5", features = ["serde"] }
+bytes = "1.6"
+base64 = "0.22"
+mime_guess = "2.0"
+crossbeam-channel = "0.5"
+futures-util = "0.3"
+
+# Embedded JavaScript engine
+boa_engine = "0.17"
+
+# File system and dialogs
+rfd = "0.14"
+rusqlite = { version = "0.29", features = ["bundled"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

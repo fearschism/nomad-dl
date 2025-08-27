@@ -2,31 +2,32 @@ use anyhow::{anyhow, Result};
 use std::sync::{Arc, Mutex};
 use boa_engine::{Context, Source};
 use serde_json::json;
-use tauri::{AppHandle, Manager};
+use tokio::sync::mpsc;
 
 use super::model::EmitPayload;
+use crate::events::AppEvent;
 
 pub struct JsEngine {
     result: Arc<Mutex<Option<EmitPayload>>>,
-    app: Option<AppHandle>,
+    event_sender: Option<mpsc::UnboundedSender<AppEvent>>,
 }
 
 impl JsEngine {
-    pub fn new(_sender: crossbeam_channel::Sender<EmitPayload>, app: Option<AppHandle>) -> Result<Self> {
+    pub fn new(event_sender: Option<mpsc::UnboundedSender<AppEvent>>) -> Result<Self> {
         Ok(Self {
             result: Arc::new(Mutex::new(None)),
-            app,
+            event_sender,
         })
     }
 
-    pub fn execute_script(&self, _script_name: &str, source: &str) -> Result<()> {
-        self.execute_script_with_options(_script_name, source, None)
+    pub fn execute_script(&self, script_name: &str, source: &str) -> Result<()> {
+        self.execute_script_with_options(script_name, source, None)
     }
 
     pub fn execute_script_with_options(&self, _script_name: &str, source: &str, options: Option<serde_json::Value>) -> Result<()> {
         let mut ctx = Context::default();
 
-        // Inject emit, emitPartial and a minimal `icnx` API for testing onResolve
+        // Inject emit, emitPartial and a minimal `icnx` API
         let prelude = r#"
             var __emit_str = null;
             var __emit_str_partial = null;
@@ -39,8 +40,8 @@ impl JsEngine {
             // Minimal icnx object
             if (typeof icnx === 'undefined') {
               var __icnx_store = {};
-              var __icnx_req = null; // JSON string request envelope from JS to host
-              var __host_pending = {}; // id -> {resolve, reject}
+              var __icnx_req = null;
+              var __host_pending = {};
               function __registerPromise(id, resolve, reject){ __host_pending[id] = {resolve: resolve, reject: reject}; }
               function __deliverHostResp(jsonStr){
                 try {
@@ -93,7 +94,7 @@ impl JsEngine {
         let options_script = format!("var options = {};", options_js);
         ctx.eval(Source::from_bytes(options_script.as_bytes())).map_err(|e| anyhow!("inject options failed: {:?}", e))?;
 
-        // Evaluate the script (defines main, helpers, etc.)
+        // Evaluate the script
         ctx.eval(Source::from_bytes(source.as_bytes())).map_err(|e| anyhow!("script error: {:?}", e))?;
 
         // Run onResolve(url, ctx) if present; otherwise fallback to main(options)
@@ -137,21 +138,8 @@ impl JsEngine {
                     let rust_str = s.to_std_string_escaped();
                     if !rust_str.is_empty() {
                         if let Ok(item) = serde_json::from_str::<crate::core::model::DownloadItem>(&rust_str) {
-                            if let Some(app) = &self.app {
-                                let _ = app.emit_all("scrape_item", &item);
-
-                                // Persist scrape item to DB: use app data dir/.icnx/scrape.db and session_key = "<script>::<inputUrl>"
-                                let session_key = {
-                                    let input_url = options_value.get("inputUrl").and_then(|v| v.as_str()).unwrap_or("");
-                                    format!("{}::{}", _script_name, input_url)
-                                };
-                                if let Some(data_dir) = app.path_resolver().app_data_dir() {
-                                    let mut dbp = data_dir;
-                                    dbp.push(".icnx");
-                                    dbp.push("scrape.db");
-                                    eprintln!("ICNX: enqueue scrape item to {} -> {}", dbp.display(), item.url);
-                                    let _ = crate::downloader::session_db::enqueue_scrape_item(dbp, session_key, item.url.clone(), item.filename.clone(), item.title.clone(), item.r#type.clone(), None);
-                                }
+                            if let Some(sender) = &self.event_sender {
+                                let _ = sender.send(AppEvent::ScrapeItem { item });
                             }
                         }
                     }
@@ -237,50 +225,14 @@ impl JsEngine {
             let rust_str = s.to_std_string_escaped();
             if !rust_str.is_empty() {
                 match serde_json::from_str::<EmitPayload>(&rust_str) {
-                    Ok(p) => { *self.result.lock().unwrap() = Some(p); }
-                    Err(e) => {
-                        // Truncate the raw payload for logging to avoid extremely large messages
-                        let raw_for_log = if rust_str.len() > 16_384 {
-                            format!("{}... [truncated {} bytes]", &rust_str[..16_384], rust_str.len() - 16_384)
-                        } else {
-                            rust_str.clone()
-                        };
-
-                        // Emit a diagnostic event to the frontend / host if available
-                        if let Some(app) = &self.app {
-                            let _ = app.emit_all("icnx:emit_parse_error", &json!({
-                                "script": _script_name,
-                                "error": e.to_string(),
-                            }));
+                    Ok(p) => { 
+                        *self.result.lock().unwrap() = Some(p.clone());
+                        if let Some(sender) = &self.event_sender {
+                            let _ = sender.send(AppEvent::ScrapeDone { payload: p });
                         }
                     }
-                }
-            }
-        }
-
-        // If there was a final emitted payload (the final emit()), also persist scrape items if present
-        if let Some(app) = &self.app {
-            if let Ok(final_items_val) = ctx.eval(Source::from_bytes(b"(function(){var s=__emit_str; return s;})()")) {
-                if let Some(s2) = final_items_val.as_string() {
-                    let final_str = s2.to_std_string_escaped();
-                    if !final_str.is_empty() {
-                        if let Ok(p) = serde_json::from_str::<EmitPayload>(&final_str) {
-                            // persist each item in the final payload to the scrape DB
-                            let session_key = {
-                                let input_url = options_value.get("inputUrl").and_then(|v| v.as_str()).unwrap_or("");
-                                format!("{}::{}", _script_name, input_url)
-                            };
-                            if let Some(data_dir) = app.path_resolver().app_data_dir() {
-                                let mut dbp = data_dir;
-                                dbp.push(".icnx");
-                                dbp.push("scrape.db");
-                                for it in p.items.iter() {
-                                    eprintln!("ICNX: enqueue final scrape item to {} -> {}", dbp.display(), it.url);
-                                    let _ = crate::downloader::session_db::enqueue_scrape_item(dbp.clone(), session_key.clone(), it.url.clone(), it.filename.clone(), it.title.clone(), it.r#type.clone(), None);
-                                }
-                            }
-                            let _ = app.emit_all("scrape_done", &p);
-                        }
+                    Err(e) => {
+                        eprintln!("Failed to parse emit payload: {}", e);
                     }
                 }
             }
@@ -293,5 +245,3 @@ impl JsEngine {
         self.result.lock().unwrap().clone()
     }
 }
-
-

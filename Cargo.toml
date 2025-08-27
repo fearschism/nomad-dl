@@ -3,16 +3,32 @@ name = "icnx"
 version = "0.1.0"
 edition = "2021"
 
-[build-dependencies]
-tauri-build = { version = "1.0", features = [] }
+[[bin]]
+name = "icnx"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
 
 [dependencies]
+# GUI
+egui = "0.28"
+eframe = { version = "0.28", default-features = false, features = [
+    "default_fonts",
+    "glow",
+    "persistence",
+] }
+egui_extras = { version = "0.28", features = ["all_loaders"] }
+egui_code_editor = "0.2"
+
+# Core dependencies
 anyhow = "1.0"
 thiserror = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 directories = "5.0"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+env_logger = "0.10"
 
 # Async & networking
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", "time"] }
@@ -21,9 +37,6 @@ futures = "0.3"
 reqwest = { version = "0.11", default-features = false, features = ["json", "gzip", "brotli", "deflate", "stream", "rustls-tls"] }
 scraper = "0.18"
 ureq = { version = "2.9", features = ["tls", "gzip", "brotli"] }
-
-# Tauri
-tauri = { version = "1.0", features = [ "http-all", "fs-read-file", "fs-remove-file", "fs-remove-dir", "fs-copy-file", "fs-read-dir", "dialog-open", "fs-write-file", "dialog-save", "shell-open", "path-all", "fs-exists", "fs-rename-file", "fs-create-dir"] }
 
 # Utilities
 uuid = { version = "1", features = ["v4", "serde"] }
@@ -37,13 +50,9 @@ futures-util = "0.3"
 # Embedded JavaScript engine
 boa_engine = "0.17"
 
-# File system
+# File system and dialogs
 rfd = "0.14"
 rusqlite = { version = "0.29", features = ["bundled"] }
-
-[features]
-default = ["custom-protocol"]
-custom-protocol = ["tauri/custom-protocol"]
 
 [profile.release]
 lto = "thin"
