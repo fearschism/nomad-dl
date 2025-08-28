@@ -1,0 +1,36 @@
+{
+  "name": "YouTube Playlist Downloader",
+  "description": "Download videos from YouTube playlists and channels",
+  "version": "1.0.0",
+  "author": "ICNX",
+  "category": "video",
+  "tags": ["youtube", "playlist", "videos", "download"],
+  "icon": "🎥",
+  "website": "https://youtube.com",
+  "supportedDomains": ["youtube.com", "www.youtube.com", "youtu.be", "m.youtube.com"],
+  "options": [
+    {
+      "id": "quality",
+      "type": "select",
+      "name": "Video Quality",
+      "description": "Preferred video quality",
+      "options": ["720p", "1080p", "1440p", "2160p", "best"],
+      "default": "1080p"
+    },
+    {
+      "id": "audioOnly",
+      "type": "boolean",
+      "name": "Audio Only",
+      "description": "Download audio only (MP3)",
+      "default": false
+    },
+    {
+      "id": "startIndex",
+      "type": "number",
+      "name": "Start Index",
+      "description": "Start downloading from this video index",
+      "default": 1,
+      "min": 1
+    }
+  ]
+}

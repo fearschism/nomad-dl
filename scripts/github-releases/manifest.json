@@ -1,0 +1,27 @@
+{
+  "name": "GitHub Releases Downloader",
+  "description": "Download release assets from GitHub repositories",
+  "version": "1.0.0",
+  "author": "ICNX",
+  "category": "development",
+  "tags": ["github", "releases", "assets", "downloads"],
+  "icon": "🐙",
+  "website": "https://github.com",
+  "supportedDomains": ["github.com"],
+  "options": [
+    {
+      "id": "includePreReleases",
+      "type": "boolean",
+      "name": "Include Pre-releases",
+      "description": "Include pre-release versions",
+      "default": false
+    },
+    {
+      "id": "assetFilter",
+      "type": "string",
+      "name": "Asset Filter",
+      "description": "Filter assets by name pattern (regex)",
+      "default": ".*"
+    }
+  ]
+}

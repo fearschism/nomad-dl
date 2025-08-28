@@ -1,0 +1,12 @@
+{
+  "name": "File Selector Example",
+  "description": "Example script demonstrating file selection functionality",
+  "version": "1.0.0",
+  "author": "ICNX",
+  "category": "example",
+  "tags": ["example", "file-selector"],
+  "icon": "📁",
+  "website": null,
+  "supportedDomains": ["example.com"],
+  "options": []
+}

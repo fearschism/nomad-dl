@@ -1,0 +1,30 @@
+{
+  "name": "Reddit Media Scraper",
+  "description": "Download images and videos from Reddit posts and comments",
+  "version": "1.0.0",
+  "author": "ICNX",
+  "category": "social-media",
+  "tags": ["reddit", "images", "videos", "social"],
+  "icon": "🔴",
+  "website": "https://reddit.com",
+  "supportedDomains": ["reddit.com", "www.reddit.com", "old.reddit.com"],
+  "options": [
+    {
+      "id": "mediaTypes",
+      "type": "select",
+      "name": "Media Types",
+      "description": "Types of media to download",
+      "options": ["images", "videos", "both"],
+      "default": "both"
+    },
+    {
+      "id": "maxItems",
+      "type": "number",
+      "name": "Max Items",
+      "description": "Maximum number of items to download",
+      "default": 50,
+      "min": 1,
+      "max": 200
+    }
+  ]
+}

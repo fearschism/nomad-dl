@@ -21,6 +21,7 @@ impl SettingsTab {
             
             // Settings content - takes remaining height
             egui::ScrollArea::vertical()
+                .id_source("settings_panel")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     // Download settings

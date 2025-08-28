@@ -1,0 +1,28 @@
+{
+  "name": "GitHub Profile Avatar Downloader",
+  "description": "Download profile avatars and organization logos from GitHub",
+  "version": "1.0.0",
+  "author": "ICNX",
+  "category": "profile",
+  "tags": ["github", "avatars", "profiles", "images"],
+  "icon": "👤",
+  "website": "https://github.com",
+  "supportedDomains": ["github.com"],
+  "options": [
+    {
+      "id": "size",
+      "type": "select",
+      "name": "Avatar Size",
+      "description": "Size of avatar images to download",
+      "options": ["60", "120", "240", "460"],
+      "default": "240"
+    },
+    {
+      "id": "includeOrgs",
+      "type": "boolean",
+      "name": "Include Organizations",
+      "description": "Also download organization avatars",
+      "default": true
+    }
+  ]
+}

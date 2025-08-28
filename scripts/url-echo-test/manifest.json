@@ -1,0 +1,12 @@
+{
+  "name": "URL Echo Test",
+  "description": "Test script that echoes back the input URL for testing purposes",
+  "version": "1.0.0",
+  "author": "ICNX",
+  "category": "testing",
+  "tags": ["test", "echo", "debug"],
+  "icon": "🔍",
+  "website": null,
+  "supportedDomains": ["test.com", "localhost"],
+  "options": []
+}

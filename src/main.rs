@@ -1,17 +1,18 @@
 use eframe::egui;
 
 mod app;
-mod tabs;
 mod components;
-mod events;
-mod utils;
 mod downloader;
+mod events;
+mod tabs;
 mod theme;
+mod utils;
 
 // Reuse existing modules from original codebase (egui-adapted versions)
 mod core {
     pub mod model;
     pub mod runtime;
+    pub mod script_detector;
 }
 
 mod data;
@@ -37,7 +38,7 @@ fn main() -> Result<(), eframe::Error> {
         Box::new(|cc| {
             // This gives us image support:
             egui_extras::install_image_loaders(&cc.egui_ctx);
-            
+
             // Apply ICNX theme
             theme::apply_theme(&cc.egui_ctx);
 

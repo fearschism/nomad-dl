@@ -18,6 +18,12 @@ pub enum AppEvent {
         url: String, 
         error: String 
     },
+    DownloadPaused {
+        url: String
+    },
+    DownloadResumed {
+        url: String
+    },
     ScrapeItem { 
         item: DownloadItem 
     },
@@ -34,6 +40,10 @@ pub enum AppEvent {
     ShowError {
         title: String,
         message: String,
+    },
+    PlaygroundExecutionComplete {
+        output: String,
+        console_logs: Vec<String>,
     },
 }
 
@@ -59,6 +69,11 @@ pub struct DownloadProgress {
     pub url: String,
     pub filename: String,
     pub error: Option<String>,
+    pub paused: bool, // Whether the download is paused
+    // Scrape statistics
+    pub total_items: Option<u32>,    // Total number of items from scrape
+    pub failed_items: Option<u32>,   // Number of failed downloads
+    pub skipped_items: Option<u32>,  // Number of skipped (duplicate) items
 }
 
 #[derive(Debug, Clone)]

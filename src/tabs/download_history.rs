@@ -88,6 +88,7 @@ impl DownloadHistoryTab {
             
             // History table - takes remaining height
             egui::ScrollArea::vertical()
+                .id_source("download_history_table")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     egui::Grid::new("history_grid")

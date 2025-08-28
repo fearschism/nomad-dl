@@ -1,2 +1,3 @@
-// Placeholder for dialogs module
-// TODO: Implement dialogs like script config, save script, etc.
+pub mod script_picker;
+
+pub use script_picker::ScriptPickerDialog;
