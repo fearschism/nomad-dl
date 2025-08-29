@@ -2,6 +2,7 @@ use eframe::egui;
 
 mod app;
 mod components;
+mod download_window;
 mod downloader;
 mod events;
 mod tabs;

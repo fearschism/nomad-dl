@@ -6,7 +6,7 @@ use crate::tabs::{
     download_history::DownloadHistoryTab, installed_scripts::InstalledScriptsTab,
     playground::PlaygroundTab, quick_download::QuickDownloadTab, settings::SettingsTab,
 };
-use crate::theme::{self, IconExt, Icons};
+use crate::theme::{Icons};
 
 pub struct IcnxApp {
     // Core state
@@ -153,14 +153,17 @@ impl IcnxApp {
                 self.active_tab = Tab::InstalledScripts;
             }
 
-            if ui
-                .selectable_label(
-                    self.active_tab == Tab::Playground,
-                    format!("{} Playground", Icons::PLAYGROUND),
-                )
-                .clicked()
-            {
-                self.active_tab = Tab::Playground;
+            // Only show playground in dev mode
+            if self.settings.dev_mode {
+                if ui
+                    .selectable_label(
+                        self.active_tab == Tab::Playground,
+                        format!("{} Playground", Icons::PLAYGROUND),
+                    )
+                    .clicked()
+                {
+                    self.active_tab = Tab::Playground;
+                }
             }
 
             if ui
@@ -190,7 +193,12 @@ impl IcnxApp {
     fn render_main_content(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         match self.active_tab {
             Tab::QuickDownload => {
-                self.quick_download.show(ui, ctx);
+                let mut navigate_to_settings = false;
+                self.quick_download.show(ui, ctx, &self.settings, &mut navigate_to_settings);
+                
+                if navigate_to_settings {
+                    self.active_tab = Tab::Settings;
+                }
             }
             Tab::InstalledScripts => {
                 self.installed_scripts.show(ui, ctx);
@@ -203,12 +211,19 @@ impl IcnxApp {
             }
             Tab::Settings => {
                 let mut settings_changed = false;
+                let previous_dev_mode = self.settings.dev_mode;
+                
                 self.settings_tab
                     .show(ui, ctx, &mut self.settings, &mut settings_changed);
 
                 if settings_changed {
                     // Apply theme change immediately
                     apply_theme(ctx, &self.settings.theme);
+                    
+                    // If dev mode was disabled and we're on playground, switch to quick download
+                    if previous_dev_mode && !self.settings.dev_mode && self.active_tab == Tab::Playground {
+                        self.active_tab = Tab::QuickDownload;
+                    }
 
                     // Save settings
                     if let Err(e) = save_settings(&self.settings) {
@@ -254,6 +269,60 @@ impl IcnxApp {
                 });
         }
     }
+
+    fn show_simple_context_menu(&mut self, ui: &mut egui::Ui) {
+        // Simple context menu with useful actions
+        if ui.button(format!("{} Refresh", Icons::REFRESH)).clicked() {
+            if let Err(e) = self.event_system.sender.send(AppEvent::ShowToast {
+                message: "Refreshed".to_string(),
+                level: ToastLevel::Info,
+            }) {
+                eprintln!("Failed to send refresh event: {}", e);
+            }
+            ui.close_menu();
+        }
+        
+        ui.separator();
+        
+        // Quick theme toggle
+        let theme_text = match self.settings.theme {
+            Theme::Dark => "🌙 Switch to Light",
+            Theme::Light => "☀️ Switch to Dark",
+        };
+        
+        if ui.button(theme_text).clicked() {
+            self.settings.theme = match self.settings.theme {
+                Theme::Dark => Theme::Light,
+                Theme::Light => Theme::Dark,
+            };
+            
+            let ctx = ui.ctx();
+            apply_theme(ctx, &self.settings.theme);
+            if let Err(e) = save_settings(&self.settings) {
+                self.toasts.push(Toast::new(
+                    format!("Failed to save settings: {}", e),
+                    ToastLevel::Error,
+                ));
+            }
+            ui.close_menu();
+        }
+        
+        if ui.button(format!("{} Clear Notifications", Icons::CLOSE)).clicked() {
+            self.toasts.clear();
+            ui.close_menu();
+        }
+        
+        ui.separator();
+        
+        if ui.button(format!("{} About ICNX", Icons::INFO)).clicked() {
+            self.toasts.push(Toast::new(
+                "ICNX - Rust Downloader with Embedded JavaScript Runtime".to_string(),
+                ToastLevel::Info,
+            ));
+            ui.close_menu();
+        }
+    }
+
 }
 
 impl eframe::App for IcnxApp {
@@ -271,6 +340,12 @@ impl eframe::App for IcnxApp {
 
         // Main content panel - takes all remaining space and full height
         egui::CentralPanel::default().show(ctx, |ui| {
+            // Add context menu to the main area
+            ui.allocate_response(egui::Vec2::ZERO, egui::Sense::click())
+                .context_menu(|ui| {
+                    self.show_simple_context_menu(ui);
+                });
+            
             self.render_main_content(ui, ctx);
         });
 

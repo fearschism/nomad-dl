@@ -14,6 +14,8 @@ impl Icons {
     pub const PLAYGROUND: &'static str = "🛝";
     pub const HISTORY: &'static str = "📚";
     pub const SETTINGS: &'static str = "⚙";
+    pub const NAVIGATION: &'static str = "🧭";
+    pub const THEME: &'static str = "🎨";
     
     // Action icons
     pub const PLAY: &'static str = "▶";

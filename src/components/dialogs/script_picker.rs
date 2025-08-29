@@ -92,7 +92,7 @@ impl ScriptPickerDialog {
         selected_script
     }
 
-    fn render_script_card(&mut self, ui: &mut egui::Ui, script: &ScriptInfo, selected_script: &mut Option<ScriptInfo>, tokens: &crate::theme::DesignTokens) {
+    fn render_script_card(&mut self, ui: &mut egui::Ui, script: &ScriptInfo, _selected_script: &mut Option<ScriptInfo>, tokens: &crate::theme::DesignTokens) {
         // Check if this script is currently selected
         let is_selected = if let Some(ref selected) = self.selected_script {
             selected.dir == script.dir
@@ -112,6 +112,14 @@ impl ScriptPickerDialog {
 
         let response = card_frame.show(ui, |ui| {
             ui.horizontal(|ui| {
+                // Radio button for selection
+                let radio_selected = is_selected;
+                if ui.radio(radio_selected, "").clicked() {
+                    self.selected_script = Some(script.clone());
+                }
+                
+                ui.add_space(8.0);
+                
                 // Icon
                 if let Some(ref icon) = script.icon {
                     ui.label(egui::RichText::new(icon).size(24.0));
@@ -213,7 +221,7 @@ impl ScriptPickerDialog {
             });
         }).response;
 
-        // Handle selection
+        // Handle selection on card click (excluding radio button area)
         if response.clicked() {
             self.selected_script = Some(script.clone());
         }

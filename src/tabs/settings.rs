@@ -142,6 +142,19 @@ impl SettingsTab {
                     
                     ui.separator();
                     
+                    // Developer settings
+                    ui.collapsing("Developer", |ui| {
+                        if ui.checkbox(&mut settings.dev_mode, "Enable developer mode").changed() {
+                            *settings_changed = true;
+                        }
+                        ui.colored_label(
+                            ui.style().visuals.weak_text_color(),
+                            "Shows test tools and playground tab for development"
+                        );
+                    });
+                    
+                    ui.separator();
+                    
                     // Reset button
                     if ui.button("Reset to Defaults").clicked() {
                         *settings = Settings::default();

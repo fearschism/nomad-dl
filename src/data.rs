@@ -16,6 +16,7 @@ pub struct Settings {
     pub enable_crash_reports: bool,
     pub enable_logging: bool,
     pub auto_close_downloads: bool,
+    pub dev_mode: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -39,6 +40,7 @@ impl Default for Settings {
             enable_crash_reports: false,
             enable_logging: false,
             auto_close_downloads: false,
+            dev_mode: false,
         }
     }
 }
